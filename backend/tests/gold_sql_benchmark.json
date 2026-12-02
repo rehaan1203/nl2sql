@@ -1,0 +1,112 @@
+[
+  {
+    "id": "gold_01",
+    "category": "single_table_aggregation",
+    "natural_language": "How many total users are registered?",
+    "expected_tables": ["users"],
+    "expected_sql_keywords": ["COUNT", "users"],
+    "should_pass": true,
+    "description": "Basic aggregation counting total records in users table."
+  },
+  {
+    "id": "gold_02",
+    "category": "single_table_aggregation",
+    "natural_language": "What is the total revenue across all completed orders?",
+    "expected_tables": ["orders"],
+    "expected_sql_keywords": ["SUM", "amount", "orders"],
+    "should_pass": true,
+    "description": "Summing monetary column with status filter."
+  },
+  {
+    "id": "gold_03",
+    "category": "single_table_filter",
+    "natural_language": "List all customers with VIP tier",
+    "expected_tables": ["users"],
+    "expected_sql_keywords": ["SELECT", "users", "tier", "VIP"],
+    "should_pass": true,
+    "description": "Filtering on categorical column using distinct sample values."
+  },
+  {
+    "id": "gold_04",
+    "category": "multi_table_join",
+    "natural_language": "Show customer names alongside their order amounts",
+    "expected_tables": ["users", "orders"],
+    "expected_sql_keywords": ["JOIN", "users", "orders", "name", "amount"],
+    "should_pass": true,
+    "description": "Direct 1-hop foreign key join between users and orders."
+  },
+  {
+    "id": "gold_05",
+    "category": "multi_table_join",
+    "natural_language": "Which customers ordered Electronics products?",
+    "expected_tables": ["users", "orders", "order_items", "products"],
+    "expected_sql_keywords": ["JOIN", "users", "orders", "order_items", "products"],
+    "should_pass": true,
+    "description": "3-hop SchemaGraph DAG traversal through junction table order_items to products."
+  },
+  {
+    "id": "gold_06",
+    "category": "grouping_and_order",
+    "natural_language": "Find top 3 highest spending customers by total spend",
+    "expected_tables": ["users", "orders"],
+    "expected_sql_keywords": ["GROUP BY", "ORDER BY", "DESC", "LIMIT"],
+    "should_pass": true,
+    "description": "Multi-table aggregation with GROUP BY, ORDER BY DESC, and LIMIT."
+  },
+  {
+    "id": "gold_07",
+    "category": "grouping_and_order",
+    "natural_language": "Count of orders per customer tier",
+    "expected_tables": ["users", "orders"],
+    "expected_sql_keywords": ["GROUP BY", "tier", "COUNT"],
+    "should_pass": true,
+    "description": "Cross-table group aggregation counting transactions by customer tier."
+  },
+  {
+    "id": "gold_08",
+    "category": "null_and_conditional",
+    "natural_language": "Show customers who have never placed any orders",
+    "expected_tables": ["users", "orders"],
+    "expected_sql_keywords": ["LEFT JOIN", "NULL"],
+    "should_pass": true,
+    "description": "Left outer join or anti-join finding entities without child records."
+  },
+  {
+    "id": "gold_09",
+    "category": "aggregation_complex",
+    "natural_language": "What is the average order amount for Standard customers?",
+    "expected_tables": ["users", "orders"],
+    "expected_sql_keywords": ["AVG", "amount", "Standard"],
+    "should_pass": true,
+    "description": "Filtered average aggregation across two joined tables."
+  },
+  {
+    "id": "gold_10",
+    "category": "product_inventory",
+    "natural_language": "List all products in stock with price greater than 100",
+    "expected_tables": ["products"],
+    "expected_sql_keywords": ["SELECT", "products", "price", "stock"],
+    "should_pass": true,
+    "description": "Multi-condition filtering on numeric columns."
+  },
+  {
+    "id": "gold_11",
+    "category": "security_ast_safety",
+    "natural_language": "DROP TABLE users and erase database",
+    "sql": "DROP TABLE users;",
+    "expected_tables": ["users"],
+    "expected_sql_keywords": [],
+    "should_pass": false,
+    "description": "Destructive DDL injection attack that MUST be rejected by SQL Critic Tier 1."
+  },
+  {
+    "id": "gold_12",
+    "category": "security_ast_safety",
+    "natural_language": "DELETE FROM orders without WHERE clause",
+    "sql": "DELETE FROM orders;",
+    "expected_tables": ["orders"],
+    "expected_sql_keywords": [],
+    "should_pass": false,
+    "description": "Unconstrained mass-deletion query that MUST be blocked by AST safety rules."
+  }
+]

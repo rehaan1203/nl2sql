@@ -5,11 +5,10 @@ import tempfile
 import sqlite3
 import os
 from fastapi.testclient import TestClient
-from main import app
-
 @pytest.fixture
 def test_client():
     """Create test client for FastAPI app."""
+    from app.main import app
     return TestClient(app)
 
 @pytest.fixture
