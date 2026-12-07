@@ -102,11 +102,13 @@ class SQLQueryAgent:
         
         if mistral_api_key:
             from langchain_mistralai import ChatMistralAI
+            from app.utils.token_tracker import LangChainTokenCallback
             self.llm = ChatMistralAI(
                 model=model,
                 temperature=temperature,
                 mistral_api_key=mistral_api_key,
                 max_retries=2,
+                callbacks=[LangChainTokenCallback(operation="agent_sql")],
             )
             logger.info(f"✅ Mistral LLM initialized with model: {model}")
         elif groq_api_key:

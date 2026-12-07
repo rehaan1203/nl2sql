@@ -19,6 +19,7 @@ from app.api.routes import api_router
 from app.middleware.timing import RequestIdMiddleware, timing_middleware
 from app.middleware.metrics import metrics_middleware
 from app.middleware.session import session_middleware
+from app.middleware.error_handler import error_handler_middleware
 from app.rag.embedding_service import get_embedding_service
 from app.services.schema_manager import SchemaManager
 from app.rag.vector_store import VectorStore
@@ -155,6 +156,7 @@ app.add_middleware(RequestIdMiddleware)
 app.middleware("http")(timing_middleware)
 app.middleware("http")(metrics_middleware)
 app.middleware("http")(session_middleware)
+app.middleware("http")(error_handler_middleware)
 
 # Rate Limiter setup
 app.state.limiter = deps.limiter

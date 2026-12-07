@@ -143,3 +143,18 @@ class TestPhase2ModularRoutes:
         resp = client.get("/api/conversations")
         assert resp.status_code == 200
         assert isinstance(resp.json(), list)
+
+
+def test_readiness_and_cache_endpoints(test_client):
+    """Verify /api/ready, /api/cache/stats, and /api/cache/clear endpoints."""
+    ready_res = test_client.get("/api/ready")
+    assert ready_res.status_code in (200, 503)
+    assert "ready" in ready_res.json()
+
+    stats_res = test_client.get("/api/cache/stats")
+    assert stats_res.status_code == 200
+    assert "semantic_cache" in stats_res.json()
+
+    clear_res = test_client.post("/api/cache/clear")
+    assert clear_res.status_code == 200
+    assert clear_res.json()["success"] is True

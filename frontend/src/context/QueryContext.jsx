@@ -25,6 +25,7 @@ export function QueryProvider({ children }) {
   const [chatMessages, setChatMessages] = useState([]);
   const [activeTab, setActiveTab] = useState('data');
   const [queryError, setQueryError] = useState(null);
+  const [lastTokenUsage, setLastTokenUsage] = useState(null);
 
   const activeTableRef = useRef(activeTable);
   useEffect(() => {
@@ -86,6 +87,9 @@ export function QueryProvider({ children }) {
           setCurrentResult(result);
           setIsStreaming(false);
           setIsExecuting(false);
+          if (result?.token_usage) {
+            setLastTokenUsage(result.token_usage);
+          }
 
           // Append assistant response to chat
           const assistantMsg = {
@@ -176,6 +180,7 @@ export function QueryProvider({ children }) {
     activeTab,
     setActiveTab,
     queryError,
+    lastTokenUsage,
     submitQuery,
     executeManualSql,
     clearHistory,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Play, X, Zap, Lock, BookOpen, Sparkles, Search } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -15,12 +15,23 @@ export default function QueryInput({
   tableSelector = null
 }) {
   const inputRef = useRef(null);
+  const [validationWarning, setValidationWarning] = useState(null);
+
+  const validateAndSubmit = (raw) => {
+    const trimmed = (raw || '').trim();
+    if (trimmed.length < 2 || !/[a-zA-Z]{2,}/.test(trimmed)) {
+      setValidationWarning('Please enter a clear question (at least 2 letters).');
+      return;
+    }
+    setValidationWarning(null);
+    onSubmit(trimmed);
+  };
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       if (!isLoading && !disabled && value.trim() && !isHistoryView) {
-        onSubmit(value.trim());
+        validateAndSubmit(value);
       }
     }
   };
@@ -57,8 +68,12 @@ export default function QueryInput({
             <input
               ref={inputRef}
               type="text"
+              maxLength={1000}
               value={value}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={(e) => {
+                if (validationWarning) setValidationWarning(null);
+                onChange(e.target.value);
+              }}
               onKeyDown={handleKeyDown}
               placeholder={isHistoryView ? "History view (read-only)" : "Ask anything about your data..."}
               className={`flex-1 min-w-0 py-3.5 bg-transparent text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none text-sm font-medium ${isHistoryView ? 'text-blue-900 dark:text-blue-400' : ''}`}
@@ -81,11 +96,17 @@ export default function QueryInput({
               )}
             </AnimatePresence>
             
+            {value.length > 800 && (
+              <span className={`text-[11px] font-mono px-1.5 flex-shrink-0 ${value.length >= 980 ? 'text-red-500' : 'text-amber-500'}`}>
+                {value.length}/1000
+              </span>
+            )}
+
             {/* Run Query Button */}
             <motion.button
               whileHover={(!value.trim() || isBusy || disabled || isHistoryView) ? {} : { scale: 1.02 }}
               whileTap={(!value.trim() || isBusy || disabled || isHistoryView) ? {} : { scale: 0.95 }}
-              onClick={() => onSubmit(value)}
+              onClick={() => validateAndSubmit(value)}
               disabled={!value.trim() || isBusy || disabled || isHistoryView}
               className={`px-6 py-3 flex-shrink-0 rounded-xl font-semibold text-sm transition-all duration-200 flex items-center gap-2 min-w-[120px] justify-center ${
                 !value.trim() || isBusy || disabled || isHistoryView
@@ -128,6 +149,10 @@ export default function QueryInput({
           </div>
         </div>
       </div>
+
+      {validationWarning && (
+        <p className="text-xs text-amber-600 dark:text-amber-400 px-2">{validationWarning}</p>
+      )}
     </div>
   );
 }

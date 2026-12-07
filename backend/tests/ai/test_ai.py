@@ -187,3 +187,63 @@ class TestPhase4AIEngine:
         assert result.attempts >= 2
         assert result.sql == "SELECT name, email FROM users;"
         assert mock_client.generate_sql.called
+
+
+def test_token_tracker_breakdowns():
+    from app.utils.token_tracker import TokenTracker
+    tracker = TokenTracker()
+    tracker.log_usage(100, 50, model="llama-3.3-70b", operation="sql_generation")
+    tracker.log_usage(200, 80, model="mistral-small", operation="sql_critic")
+
+    stats = tracker.get_stats()
+    assert stats["total_requests"] == 2
+    assert stats["total_tokens"] == 430
+    assert stats["total_prompt_tokens"] == 300
+    assert stats["total_completion_tokens"] == 130
+    assert stats["by_model"]["llama-3.3-70b"]["total_tokens"] == 150
+    assert stats["by_operation"]["sql_critic"]["total_tokens"] == 280
+
+
+def test_langchain_token_callback_extracts_usage():
+    from langchain_core.outputs import LLMResult, Generation
+    from app.utils.token_tracker import TokenTracker, LangChainTokenCallback
+
+    tracker = TokenTracker()
+    cb = LangChainTokenCallback(operation="agent_sql", tracker=tracker)
+    result = LLMResult(
+        generations=[[Generation(text="SELECT 1")]],
+        llm_output={
+            "token_usage": {"prompt_tokens": 120, "completion_tokens": 30},
+            "model_name": "mistral-small-latest",
+        },
+    )
+    cb.on_llm_end(result)
+
+    stats = tracker.get_stats()
+    assert stats["total_requests"] == 1
+    assert stats["total_tokens"] == 150
+    assert stats["by_model"]["mistral-small-latest"]["prompt_tokens"] == 120
+    assert stats["by_operation"]["agent_sql"]["completion_tokens"] == 30
+
+
+def test_genai_client_logs_groq_tokens():
+    from types import SimpleNamespace
+    from unittest.mock import MagicMock
+    from app.utils.token_tracker import token_tracker
+    from app.ai.client import GenAIClient
+
+    token_tracker.reset()
+    client = GenAIClient()
+    mock_groq = MagicMock()
+    mock_groq.chat.completions.create.return_value = SimpleNamespace(
+        choices=[SimpleNamespace(message=SimpleNamespace(content="SELECT * FROM users"))],
+        usage=SimpleNamespace(prompt_tokens=90, completion_tokens=20),
+    )
+    client._groq_client = mock_groq
+
+    out = client.generate("Show all users", operation="sql_generation")
+    assert "SELECT * FROM users" in out
+
+    stats = token_tracker.get_stats()
+    assert stats["total_requests"] >= 1
+    assert stats["by_operation"]["sql_generation"]["total_tokens"] == 110

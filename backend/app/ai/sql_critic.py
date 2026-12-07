@@ -46,16 +46,23 @@ class SQLCritic:
             return False, "SQL query cannot be empty", []
 
         cleaned = sql.strip().rstrip(';')
-        parsed = sqlparse.parse(cleaned)
+        parsed = [s for s in sqlparse.parse(cleaned) if str(s).strip()]
         if not parsed:
             return False, "Failed to parse SQL syntax", []
+        if len(parsed) > 1:
+            return False, "Unauthorized operation: multiple stacked SQL statements are forbidden.", []
 
         stmt = parsed[0]
         stmt_type = stmt.get_type()
         warnings: List[str] = []
 
+        # Block dangerous SQLite/admin commands regardless of write mode
+        first_token = str(stmt).strip().split()[0].upper() if str(stmt).strip() else ""
+        if first_token in ("ATTACH", "DETACH", "PRAGMA", "VACUUM", "REINDEX") or stmt_type in ("ATTACH", "DETACH", "PRAGMA"):
+            return False, f"Unauthorized operation: {first_token or stmt_type} is strictly forbidden.", []
+
         # Read-only enforcement when writes are not permitted
-        if not allow_writes and stmt_type in ("DROP", "ALTER", "TRUNCATE", "DELETE", "UPDATE", "INSERT", "CREATE"):
+        if not allow_writes and stmt_type in ("DROP", "ALTER", "TRUNCATE", "DELETE", "UPDATE", "INSERT", "CREATE", "REPLACE"):
             return False, f"Unauthorized operation: {stmt_type} is strictly forbidden in read-only mode.", []
 
         # Enforce WHERE clause on UPDATE/DELETE to prevent catastrophic data wipes

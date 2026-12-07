@@ -14,6 +14,7 @@ from typing import Optional, Dict, Any, List
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception
 
 from app.config import settings
+from app.utils.token_tracker import token_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -91,6 +92,14 @@ class GenAIClient:
             temperature=temperature,
             timeout=settings.ai_timeout_seconds
         )
+        usage = getattr(completion, "usage", None)
+        if usage:
+            token_tracker.log_usage(
+                prompt_tokens=getattr(usage, "prompt_tokens", 0),
+                completion_tokens=getattr(usage, "completion_tokens", 0),
+                model=self.groq_model,
+                operation=getattr(self, "_current_operation", "generation"),
+            )
         return completion.choices[0].message.content or ""
 
     @retry(
@@ -114,6 +123,14 @@ class GenAIClient:
             messages=messages,
             temperature=temperature
         )
+        usage = getattr(response, "usage", None)
+        if usage:
+            token_tracker.log_usage(
+                prompt_tokens=getattr(usage, "prompt_tokens", 0),
+                completion_tokens=getattr(usage, "completion_tokens", 0),
+                model=self.mistral_model,
+                operation=getattr(self, "_current_operation", "generation"),
+            )
         return response.choices[0].message.content or ""
 
     @retry(
@@ -129,6 +146,14 @@ class GenAIClient:
 
         full_prompt = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
         response = self._gemini_client.generate_content(full_prompt)
+        usage_meta = getattr(response, "usage_metadata", None)
+        if usage_meta:
+            token_tracker.log_usage(
+                prompt_tokens=getattr(usage_meta, "prompt_token_count", 0),
+                completion_tokens=getattr(usage_meta, "candidates_token_count", 0),
+                model=self.gemini_model,
+                operation=getattr(self, "_current_operation", "generation"),
+            )
         return response.text or ""
 
     def generate(
@@ -136,12 +161,18 @@ class GenAIClient:
         prompt: str,
         system_prompt: Optional[str] = None,
         model_tier: str = "primary",  # "primary", "specialist", or "fallback"
-        temperature: float = 0.1
+        temperature: float = 0.1,
+        operation: str = "generation",
     ) -> str:
         """
         Generate text using multi-model hierarchy with automated failover.
         Routes primary to Groq, specialist to Mistral, fallback to Gemini.
         """
+        self._current_operation = operation
+        max_chars = getattr(settings, "max_token_limit", 8000) * 4
+        if len(prompt) > max_chars:
+            logger.warning(f"⚠️ Prompt truncated from {len(prompt)} to {max_chars} chars to respect token budget")
+            prompt = prompt[:max_chars]
         # Tier 1: Try Primary (Groq)
         if model_tier == "primary" and self._groq_client:
             try:

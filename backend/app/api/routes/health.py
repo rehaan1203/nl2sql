@@ -2,11 +2,13 @@
 import os
 import logging
 from fastapi import APIRouter
+from fastapi.responses import JSONResponse
 
 import app.api.deps as deps
 from app.models.api_models import HealthResponse
 from app.config import settings
 from app.utils.metrics import metrics
+from app.utils.token_tracker import token_tracker
 
 logger = logging.getLogger(__name__)
 router = APIRouter(tags=["Health"])
@@ -47,10 +49,28 @@ async def get_version():
     }
 
 
+@router.get("/ready")
+async def readiness_check():
+    """Readiness probe verifying schema manager, executor, and CRAG pipeline."""
+    ready = all([deps.schema_manager is not None, deps.executor is not None, deps.crag_pipeline is not None])
+    status_code = 200 if ready else 503
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "ready": ready,
+            "schema_manager": deps.schema_manager is not None,
+            "executor": deps.executor is not None,
+            "crag_pipeline": deps.crag_pipeline is not None,
+        },
+    )
+
+
 @router.get("/metrics")
 async def get_metrics():
-    """Get system and query latency metrics."""
-    return metrics.get_stats()
+    """Get system, query latency, and token consumption metrics."""
+    stats = metrics.get_stats()
+    stats["token_usage"] = token_tracker.get_stats()
+    return stats
 
 
 @router.get("/pool/status")

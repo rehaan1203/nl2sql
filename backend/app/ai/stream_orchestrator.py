@@ -5,6 +5,7 @@ Yields real-time milestones as each stage of the 6-stage CRAG knowledge engine,
 multi-model AI generation, two-tier SQL Critic, and database execution completes.
 """
 import time
+import re
 import json
 import asyncio
 import inspect
@@ -20,6 +21,7 @@ from app.prompts import (
     build_explanation_prompt,
 )
 from app.services.safe_executor import SafeExecutor
+from app.utils.token_tracker import token_tracker
 
 logger = logging.getLogger(__name__)
 
@@ -106,6 +108,49 @@ class StreamOrchestrator:
         })
         yield ": ping\n\n"
         await asyncio.sleep(0)
+
+        # -1. Negative-Flow Input & Empty-DB Guard (0 tokens spent)
+        cleaned_nl = (natural_language or "").strip()
+        if len(cleaned_nl) < 2:
+            yield format_sse("error", {
+                "phase": "input_validation",
+                "error_type": "invalid_input",
+                "error": "Please enter a valid natural language question (at least 2 characters).",
+                "recoverable": True,
+            })
+            yield format_sse("done", {"status": "rejected", "total_duration_ms": int((time.time() - t_start) * 1000)})
+            return
+
+        if len(cleaned_nl) > 1000:
+            yield format_sse("error", {
+                "phase": "input_validation",
+                "error_type": "invalid_input",
+                "error": "Query is too long (maximum 1000 characters). Please shorten your question.",
+                "recoverable": True,
+            })
+            yield format_sse("done", {"status": "rejected", "total_duration_ms": int((time.time() - t_start) * 1000)})
+            return
+
+        if not re.search(r"[a-zA-Z]{2,}", cleaned_nl):
+            yield format_sse("error", {
+                "phase": "input_validation",
+                "error_type": "invalid_input",
+                "error": "Could not understand the query. Please ask a clear question about your database.",
+                "recoverable": True,
+            })
+            yield format_sse("done", {"status": "rejected", "total_duration_ms": int((time.time() - t_start) * 1000)})
+            return
+
+        if pipeline and hasattr(pipeline, "schema_data") and pipeline.schema_data is not None:
+            if not getattr(pipeline.schema_data, "tables", None):
+                yield format_sse("error", {
+                    "phase": "schema_check",
+                    "error_type": "empty_database",
+                    "error": "The active database has no tables. Please upload a valid SQLite database or create a table first.",
+                    "recoverable": True,
+                })
+                yield format_sse("done", {"status": "rejected", "total_duration_ms": int((time.time() - t_start) * 1000)})
+                return
 
         try:
             # 1. Milestone: Semantic Vector Cache Lookup (< 5ms)
@@ -432,7 +477,8 @@ class StreamOrchestrator:
             yield format_sse("done", {
                 "status": "completed",
                 "total_duration_ms": total_duration_ms,
-                "cache_hit": False
+                "cache_hit": False,
+                "token_usage": token_tracker.get_stats(),
             })
 
         except Exception as e:

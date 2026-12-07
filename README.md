@@ -64,7 +64,7 @@ nl2sql/
 │   │   ├── prompts/                 # Modular versioned prompt templates
 │   │   ├── middleware/              # Request timing, metrics & session middleware
 │   │   └── utils/                   # Logging, metrics, performance & token tracking
-│   └── tests/                       # 51+ hermetic unit, integration & benchmark tests
+│   └── tests/                       # 121 hermetic unit, RAG, security & integration tests
 │
 ├── frontend/
 │   ├── .env                         # Frontend environment configuration
@@ -149,7 +149,7 @@ All backend settings are validated at startup via `pydantic-settings` in [backen
 ## 🧪 Testing & Verification
 
 ```bash
-# Backend hermetic unit, integration & benchmark suite (51 tests)
+# Backend hermetic unit, RAG, security & integration suite (121 tests)
 cd backend
 ../venv/Scripts/python -m pytest tests/ -v
 
