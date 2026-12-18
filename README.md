@@ -8,6 +8,16 @@
 [![LangChain](https://img.shields.io/badge/LangChain-1.3+-green)](https://www.langchain.com/)
 [![Models](https://img.shields.io/badge/Models-Groq%20%7C%20Mistral%20AI-purple)]()
 [![RAG](https://img.shields.io/badge/RAG-6--Stage%20CRAG-orange)]()
+[![Tests](https://img.shields.io/badge/Tests-121%20Passing-brightgreen)]()
+
+---
+
+## 🎥 Live Demo
+
+> *Real-time 6-Stage CRAG milestone streaming (`NeuralLoader`) + interactive SQL, DataTable & Chart visualizations.*
+>
+> *(Drop your recorded `demo.gif` or screenshot into `frontend/public/demo.gif` to render it here:)*
+> `![NL2SQL NeuralLoader Demo](frontend/public/demo.gif)`
 
 ---
 
@@ -95,8 +105,8 @@ nl2sql/
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/rehaan1203/nl2sql-generator.git
-cd nl2sql-generator
+git clone https://github.com/rehaan1203/nl2sql.git
+cd nl2sql
 
 # 2. Backend setup
 python -m venv venv
@@ -120,7 +130,7 @@ npm run dev
 
 ## 🔧 Environment Variables
 
-All backend settings are validated at startup via `pydantic-settings` in [backend/app/config.py](file:///c:/Users/AhmedRehaanAMirdhe/OneDrive%20-%20SKYSECURE%20TECHNOLOGIES%20PRIVATE%20LIMITED/Documents/nl2sql/backend/app/config.py) (see [backend/.env.example](file:///c:/Users/AhmedRehaanAMirdhe/OneDrive%20-%20SKYSECURE%20TECHNOLOGIES%20PRIVATE%20LIMITED/Documents/nl2sql/backend/.env.example) for the full list):
+All backend settings are validated at startup via `pydantic-settings` in [backend/app/config.py](backend/app/config.py) (see [backend/.env.example](backend/.env.example) for the full list):
 
 | Variable | Description | Default |
 | :--- | :--- | :--- |
@@ -142,7 +152,7 @@ All backend settings are validated at startup via `pydantic-settings` in [backen
 ## 📚 API Documentation
 
 - **Interactive Swagger UI**: `http://localhost:8000/docs` (when backend is running)
-- **Markdown Reference**: [backend/docs/API.md](file:///c:/Users/AhmedRehaanAMirdhe/OneDrive%20-%20SKYSECURE%20TECHNOLOGIES%20PRIVATE%20LIMITED/Documents/nl2sql/backend/docs/API.md)
+- **Markdown Reference**: [backend/docs/API.md](backend/docs/API.md)
 
 ---
 
