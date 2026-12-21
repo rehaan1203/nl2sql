@@ -9,15 +9,15 @@
 [![Models](https://img.shields.io/badge/Models-Groq%20%7C%20Mistral%20AI-purple)]()
 [![RAG](https://img.shields.io/badge/RAG-6--Stage%20CRAG-orange)]()
 [![Tests](https://img.shields.io/badge/Tests-121%20Passing-brightgreen)]()
+[![CI](https://github.com/rehaan1203/nl2sql/actions/workflows/ci.yml/badge.svg)](https://github.com/rehaan1203/nl2sql/actions/workflows/ci.yml)
 
 ---
 
 ## 🎥 Live Demo
 
 > *Real-time 6-Stage CRAG milestone streaming (`NeuralLoader`) + interactive SQL, DataTable & Chart visualizations.*
->
-> *(Drop your recorded `demo.gif` or screenshot into `frontend/public/demo.gif` to render it here:)*
-> `![NL2SQL NeuralLoader Demo](frontend/public/demo.gif)`
+
+![NL2SQL Live Demo](frontend/public/demo.jpg)
 
 ---
 
